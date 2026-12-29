@@ -9,7 +9,7 @@ Phần phụ trách: nhận diện biển số phương tiện.
 - Chạy thử OCR trên 11 ảnh biển số.
 
 ## Kết quả chạy thử (chưa có YOLO)
-- Số ảnh đọc đúng lần đầu: .../11
+- Số ảnh đọc đúng lần đầu: 9/11
 - Thời gian trung bình: khoảng 1,97 giây/ảnh trên CPU (không tính ảnh đầu do phải nạp mô hình).
 - Chi tiết: xem file `ket_qua_tuan1.csv`.
 
