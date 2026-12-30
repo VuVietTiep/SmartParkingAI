@@ -1,0 +1,4 @@
+* text=auto
+*.bat text eol=crlf
+code/requirements*.txt merge=union
+docs/tuan*.md merge=union

@@ -1,0 +1,24 @@
+# Môi trường & cache Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Dữ liệu chạy cục bộ & bí mật
+code/db.sqlite3
+code/.secret_key
+code/media/
+code/backup/
+
+# File hệ điều hành & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dataset, video & trọng số nặng (bỏ dòng *.pt nếu model nhỏ và muốn đẩy lên repo)
+*.mp4
+*.avi
+*.mov
+code/ai/datasets/
+code/ai/weights/*.pt
