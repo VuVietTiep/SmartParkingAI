@@ -1,9 +1,119 @@
-{% extends "base.html" %}{% load bai_xe %}{% block title %}Vé tháng{% endblock %}{% block body %}
-<div class="row g-3"><div class="col-lg-4"><div class="card p-3 f"><h5>Cấp hoặc gia hạn vé</h5>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary w-100">Tạo vé chờ thu</button></form>
-<p class="small text-muted mt-2 mb-0">Giá tháng: {% for p in prices %}{{ p.type }} {{ p.monthly_fee|tien }}{% if not forloop.last %}, {% endif %}{% empty %}chưa có bảng giá{% endfor %}. Vé có hiệu lực sau khi thu tiền thành công.</p></div></div>
-<div class="col-lg-8"><div class="card p-3"><h5>Danh sách vé</h5><form class="input-group mb-2"><input name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Mã vé, biển số hoặc khách" aria-label="Tra cứu vé"><button class="btn btn-primary">Tìm</button><a class="btn btn-light" href="?">Xóa lọc</a></form><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Mã vé<th>Biển số<th>Khách<th>Bắt đầu<th>Hết hạn<th>Trạng thái<th></tr></thead><tbody>
-{% for m in items %}<tr><td>{% if is_manager or m.invoice.issuer_id == user.pk %}<a href="{% url 'hoa_don_ct' m.invoice.number %}">{{ m.pass_code }}</a>{% else %}{{ m.pass_code }}{% endif %}<td>{{ m.vehicle }}<td>{{ m.customer.name }}<td>{{ m.start_at|date:"d/m/Y H:i" }}<td>{{ m.end_at|date:"d/m/Y H:i" }}<td>{% if m.status == "active" and m.end_at <= now %}Hết hạn{% elif m.status == "active" and m.start_at > now %}Chưa đến hạn{% else %}{{ m.get_status_display }}{% endif %}
-<td>{% if m.status == "pending" %}<a class="btn btn-sm btn-success mb-1" href="{% url 'hoa_don_ct' m.invoice.number %}">Thu tiền</a>{% elif m.status == "active" %}<a class="btn btn-sm btn-light mb-1" href="?gia_han={{ m.pk }}">Gia hạn</a>{% endif %}
-{% if is_manager and m.status != "cancelled" %}<form method="post" action="{% url 've_thang_doi' m.pk %}" class="input-group input-group-sm flex-nowrap">{% csrf_token %}<input name="reason" class="form-control" placeholder="Lý do" aria-label="Lý do" required style="min-width:80px">{% if m.status == "active" %}<button name="action" value="lock" class="btn btn-outline-danger">Khóa</button>{% elif m.status == "locked" %}<button name="action" value="unlock" class="btn btn-outline-success">Mở</button>{% else %}<button name="action" value="cancel" class="btn btn-outline-danger">Hủy</button>{% endif %}</form>{% endif %}</tr>
-{% empty %}<tr><td colspan="7" class="text-muted">Chưa có vé</tr>{% endfor %}</tbody></table></div>{% include "_trang.html" %}</div></div></div>{% endblock %}
+{% extends "base.html" %}
+{% load bai_xe %}
+
+{% block title %}Vé tháng{% endblock %}
+
+{% block body %}
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="card p-3 f">
+        <h5 class="mb-3">Cấp hoặc gia hạn vé</h5>
+
+        <form method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button type="submit" class="btn btn-primary w-100 mt-2">Tạo vé chờ thu</button>
+        </form>
+
+        <p class="small text-muted mt-3 mb-0">
+          Giá tháng:
+          {% for p in prices %}{{ p.type }} {{ p.monthly_fee|tien }}{% if not forloop.last %}, {% endif %}{% empty %}chưa có bảng giá{% endfor %}.
+          Vé có hiệu lực sau khi thu tiền thành công.
+        </p>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="card p-3">
+        <h5 class="mb-3">Danh sách vé</h5>
+
+        <form class="input-group mb-3">
+          <input name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Mã vé, biển số hoặc khách" aria-label="Tra cứu vé">
+          <button type="submit" class="btn btn-primary">Tìm</button>
+          <a class="btn btn-light border" href="?">Xóa lọc</a>
+        </form>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Mã vé</th>
+                <th>Biển số</th>
+                <th>Khách</th>
+                <th>Bắt đầu</th>
+                <th>Hết hạn</th>
+                <th>Trạng thái</th>
+                <th class="text-end">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for m in items %}
+                <tr>
+                  <td class="text-nowrap">
+                    {% if is_manager or m.invoice.issuer_id == user.pk %}
+                      <a href="{% url 'hoa_don_ct' m.invoice.number %}" class="fw-semibold text-decoration-none">
+                        {{ m.pass_code }}
+                      </a>
+                    {% else %}
+                      <span class="fw-semibold">{{ m.pass_code }}</span>
+                    {% endif %}
+                  </td>
+                  <td class="fw-medium">{{ m.vehicle }}</td>
+                  <td>{{ m.customer.name }}</td>
+                  <td class="text-nowrap">{{ m.start_at|date:"d/m/Y H:i" }}</td>
+                  <td class="text-nowrap">{{ m.end_at|date:"d/m/Y H:i" }}</td>
+                  <td>
+                    {% if m.status == "active" and m.end_at <= now %}
+                      <span class="badge bg-secondary">Hết hạn</span>
+                    {% elif m.status == "active" and m.start_at > now %}
+                      <span class="badge bg-info text-dark">Chưa đến hạn</span>
+                    {% elif m.status == "active" %}
+                      <span class="badge bg-success">{{ m.get_status_display }}</span>
+                    {% elif m.status == "pending" %}
+                      <span class="badge bg-warning text-dark">{{ m.get_status_display }}</span>
+                    {% elif m.status == "locked" %}
+                      <span class="badge bg-danger">{{ m.get_status_display }}</span>
+                    {% else %}
+                      <span class="badge bg-secondary">{{ m.get_status_display }}</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end">
+                    <div class="d-flex flex-column align-items-end gap-1">
+                      {% if m.status == "pending" %}
+                        <a class="btn btn-sm btn-success text-nowrap" href="{% url 'hoa_don_ct' m.invoice.number %}">Thu tiền</a>
+                      {% elif m.status == "active" %}
+                        <a class="btn btn-sm btn-light border text-nowrap" href="?gia_han={{ m.pk }}">Gia hạn</a>
+                      {% endif %}
+
+                      {% if is_manager and m.status != "cancelled" %}
+                        <form method="post" action="{% url 've_thang_doi' m.pk %}" class="input-group input-group-sm flex-nowrap" style="min-width: 150px;">
+                          {% csrf_token %}
+                          <input name="reason" class="form-control" placeholder="Lý do" aria-label="Lý do" required style="min-width: 80px;">
+                          {% if m.status == "active" %}
+                            <button type="submit" name="action" value="lock" class="btn btn-outline-danger">Khóa</button>
+                          {% elif m.status == "locked" %}
+                            <button type="submit" name="action" value="unlock" class="btn btn-outline-success">Mở</button>
+                          {% else %}
+                            <button type="submit" name="action" value="cancel" class="btn btn-outline-danger">Hủy</button>
+                          {% endif %}
+                        </form>
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="7" class="text-center text-muted py-4">
+                    Chưa có vé
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% include "_trang.html" %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -1,1 +1,16 @@
-{% extends "base.html" %}{% block title %}Không có quyền{% endblock %}{% block body %}<div class="card p-4"><h5>Không có quyền</h5><p>Tài khoản này không được mở trang hoặc thực hiện thao tác vừa rồi. Dữ liệu không thay đổi.</p><a href="{% url 'home' %}">Về trang chính</a></div>{% endblock %}
+{% extends "base.html" %}
+
+{% block title %}Không có quyền{% endblock %}
+
+{% block body %}
+  <div class="card p-4 text-center mx-auto my-5" style="max-width: 480px;">
+    <div class="display-4 fw-bold text-danger mb-2">403</div>
+    <h5 class="mb-2">Không có quyền</h5>
+    <p class="text-muted mb-4">
+      Tài khoản này không được mở trang hoặc thực hiện thao tác vừa rồi. Dữ liệu không thay đổi.
+    </p>
+    <div>
+      <a href="{% url 'home' %}" class="btn btn-primary px-4">Về trang chính</a>
+    </div>
+  </div>
+{% endblock %}

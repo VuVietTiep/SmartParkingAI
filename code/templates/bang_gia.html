@@ -1,2 +1,57 @@
-{% extends "base.html" %}{% load bai_xe %}{% block title %}Bảng giá{% endblock %}{% block body %}<div class="card p-3 mb-3"><h5>Bảng giá đang áp dụng</h5><table class="table mb-0"><tr><th>Loại xe<th>Gói đầu<th>Mỗi bước tiếp theo<th>Vé tháng</tr>{% for p in items %}<tr><td>{{ p.type }}<td>{{ p.base_fee|tien }} / {{ p.base_minutes }} phút<td>{{ p.step_fee|tien }} / {{ p.step_minutes }} phút<td>{{ p.monthly_fee|tien }}</tr>{% endfor %}</table></div>
-<div class="card p-3 f" style="max-width:480px"><h5>Tính thử</h5><form>{{ form.as_p }}<button class="btn btn-primary">Tính</button></form>{% if info %}<p class="mt-3 mb-0">{{ info.minutes }} phút: {{ info.base_fee|tien }} + {{ info.steps }} × {{ info.step_fee|tien }} = <b>{{ info.total|tien }}</b></p>{% endif %}</div>{% endblock %}
+{% extends "base.html" %}
+{% load bai_xe %}
+
+{% block title %}Bảng giá{% endblock %}
+
+{% block body %}
+  <div class="card p-3 mb-3">
+    <h5 class="mb-3">Bảng giá đang áp dụng</h5>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Loại xe</th>
+            <th>Gói đầu</th>
+            <th>Mỗi bước tiếp theo</th>
+            <th class="text-end">Vé tháng</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in items %}
+            <tr>
+              <td class="fw-semibold">{{ p.type }}</td>
+              <td>{{ p.base_fee|tien }} / {{ p.base_minutes }} phút</td>
+              <td>{{ p.step_fee|tien }} / {{ p.step_minutes }} phút</td>
+              <td class="text-end fw-medium text-nowrap">{{ p.monthly_fee|tien }}</td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="4" class="text-center text-muted py-4">
+                Chưa có bảng giá đang áp dụng
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card p-3 f" style="max-width: 480px;">
+    <h5 class="mb-3">Tính thử</h5>
+
+    <form>
+      {{ form.as_p }}
+      <button class="btn btn-primary w-100">Tính</button>
+    </form>
+
+    {% if info %}
+      <div class="alert alert-info mt-3 mb-0">
+        <div class="small text-muted">
+          {{ info.minutes }} phút: {{ info.base_fee|tien }} + {{ info.steps }} × {{ info.step_fee|tien }}
+        </div>
+        <div class="fs-5 fw-bold mt-1">{{ info.total|tien }}</div>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

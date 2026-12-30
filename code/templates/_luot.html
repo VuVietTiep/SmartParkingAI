@@ -1,1 +1,52 @@
-{% load bai_xe %}<div class="card p-3"><h5>Lịch sử gửi xe</h5><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Mã lượt<th>Biển lúc vào<th>Khu<th>Vào<th>Ra<th>Trạng thái<th>Phí</tr></thead><tbody>{% for s in items %}<tr><td><a href="{% url 'xe_ra' s.pk %}">{{ s.code }}</a><td>{{ s.entry_plate|default:"-" }}<td>{{ s.area.code }}<td>{{ s.entry_at|date:"d/m/Y H:i" }}<td>{{ s.exit_at|date:"d/m/Y H:i"|default:"-" }}<td>{{ s.get_status_display }}<td>{{ s.fee|tien }}</tr>{% empty %}<tr><td colspan="7" class="text-muted">Chưa có lượt nào</tr>{% endfor %}</tbody></table></div>{% include "_trang.html" %}</div>
+{% load bai_xe %}
+
+<div class="card p-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">Lịch sử gửi xe</h5>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Mã lượt</th>
+          <th>Biển lúc vào</th>
+          <th>Khu</th>
+          <th>Vào</th>
+          <th>Ra</th>
+          <th>Trạng thái</th>
+          <th class="text-end">Phí</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in items %}
+          <tr>
+            <td class="text-nowrap">
+              <a href="{% url 'xe_ra' s.pk %}" class="fw-semibold text-decoration-none">
+                {{ s.code }}
+              </a>
+            </td>
+            <td class="fw-medium">{{ s.entry_plate|default:"-" }}</td>
+            <td>{{ s.area.code }}</td>
+            <td class="text-nowrap">{{ s.entry_at|date:"d/m/Y H:i" }}</td>
+            <td class="text-nowrap">{{ s.exit_at|date:"d/m/Y H:i"|default:"-" }}</td>
+            <td>
+              <span class="badge bg-{% if s.status == 'closed' %}success{% elif s.status == 'open' %}primary{% elif s.status == 'cancelled' %}secondary{% else %}warning text-dark{% endif %}">
+                {{ s.get_status_display }}
+              </span>
+            </td>
+            <td class="text-end text-nowrap">{{ s.fee|tien }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">
+              Chưa có lượt nào
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% include "_trang.html" %}
+</div>

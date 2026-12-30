@@ -1,10 +1,119 @@
-{% extends "base.html" %}{% load bai_xe %}{% block title %}Hóa đơn {{ i.number }}{% endblock %}{% block body %}<div class="card p-4 mx-auto" style="max-width:560px">
-<h5>Hóa đơn {{ i.number }}</h5><h2>{{ i.amount|tien }}</h2><p>{{ i.get_status_display }}</p>
-<table class="table table-sm"><tr><td>Nguồn thu<td>{% if i.session_id %}Phí lượt {{ i.session }}{% else %}Vé tháng {{ i.monthly_pass }}{% endif %}</tr><tr><td>Biển số<td>{{ i.source.vehicle }}</tr><tr><td>Lập lúc<td>{{ i.issued_at|date:"d/m/Y H:i:s" }}</tr><tr><td>Người lập<td>{{ i.issuer }}</tr>
-{% if i.session_id %}<tr><td>Thời lượng<td>{{ i.breakdown.minutes }} phút, tính {{ i.breakdown.billed_minutes }} phút</tr><tr><td>Bảng giá<td>#{{ i.breakdown.policy }}, từ {{ i.breakdown.valid_from }}</tr><tr><td>Phép tính<td>{{ i.breakdown.base_fee|tien }} + {{ i.breakdown.steps }} × {{ i.breakdown.step_fee|tien }}</tr>
-{% else %}<tr><td>Kỳ vé<td>{{ i.monthly_pass.start_at|date:"d/m/Y H:i" }} đến trước {{ i.monthly_pass.end_at|date:"d/m/Y H:i" }}</tr><tr><td>Phép tính<td>{{ i.breakdown.months }} tháng × {{ i.breakdown.monthly_fee|tien }}</tr>{% endif %}</table>
-{% for p in payments %}<div class="small {% if p.status == 'failed' %}text-danger{% endif %}">{{ p.get_method_display }} · {{ p.get_status_display }}{% if p.paid_at %} lúc {{ p.paid_at|date:"d/m/Y H:i" }}{% endif %} · {{ p.cashier }}</div>{% endfor %}
-{% if can_collect %}<form method="post" class="f noprint mt-3">{% csrf_token %}<input type="hidden" name="request_key" value="{{ request_key }}"><input type="hidden" name="amount" value="{{ i.amount }}">
-<p><label for="ht">Hình thức</label><select id="ht" name="method">{% for v, t in methods %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></p><button name="action" value="pay" class="btn btn-success w-100 mb-3">Đã nhận tiền, kích hoạt vé</button>
-<p><label for="ld">Lý do nếu thu thất bại</label><input id="ld" name="reason" maxlength="200"></p><button name="action" value="fail" class="btn btn-outline-danger">Ghi thu thất bại</button></form>{% endif %}
-<button onclick="print()" class="btn btn-outline-primary noprint mt-3">In lại</button></div>{% endblock %}
+{% extends "base.html" %}
+{% load bai_xe %}
+
+{% block title %}Hóa đơn {{ i.number }}{% endblock %}
+
+{% block body %}
+  <div class="card p-4 mx-auto" style="max-width: 560px;">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+      <h5 class="mb-0">Hóa đơn {{ i.number }}</h5>
+      <span class="badge bg-{% if i.status == 'paid' %}success{% elif i.status == 'unpaid' %}warning text-dark{% else %}secondary{% endif %}">
+        {{ i.get_status_display }}
+      </span>
+    </div>
+
+    <h2 class="fw-bold text-primary mb-3">{{ i.amount|tien }}</h2>
+
+    <table class="table table-sm align-middle mb-3">
+      <tbody>
+        <tr>
+          <td class="text-muted">Nguồn thu</td>
+          <td class="text-end fw-medium">
+            {% if i.session_id %}
+              Phí lượt {{ i.session }}
+            {% else %}
+              Vé tháng {{ i.monthly_pass }}
+            {% endif %}
+          </td>
+        </tr>
+        <tr>
+          <td class="text-muted">Biển số</td>
+          <td class="text-end fw-semibold">{{ i.source.vehicle }}</td>
+        </tr>
+        <tr>
+          <td class="text-muted">Lập lúc</td>
+          <td class="text-end text-nowrap">{{ i.issued_at|date:"d/m/Y H:i:s" }}</td>
+        </tr>
+        <tr>
+          <td class="text-muted">Người lập</td>
+          <td class="text-end">{{ i.issuer }}</td>
+        </tr>
+
+        {% if i.session_id %}
+          <tr>
+            <td class="text-muted">Thời lượng</td>
+            <td class="text-end">{{ i.breakdown.minutes }} phút, tính {{ i.breakdown.billed_minutes }} phút</td>
+          </tr>
+          <tr>
+            <td class="text-muted">Bảng giá</td>
+            <td class="text-end">#{{ i.breakdown.policy }}, từ {{ i.breakdown.valid_from }}</td>
+          </tr>
+          <tr>
+            <td class="text-muted">Phép tính</td>
+            <td class="text-end text-nowrap">
+              {{ i.breakdown.base_fee|tien }} + {{ i.breakdown.steps }} × {{ i.breakdown.step_fee|tien }}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td class="text-muted">Kỳ vé</td>
+            <td class="text-end">
+              {{ i.monthly_pass.start_at|date:"d/m/Y H:i" }} đến trước {{ i.monthly_pass.end_at|date:"d/m/Y H:i" }}
+            </td>
+          </tr>
+          <tr>
+            <td class="text-muted">Phép tính</td>
+            <td class="text-end text-nowrap">
+              {{ i.breakdown.months }} tháng × {{ i.breakdown.monthly_fee|tien }}
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+
+    {% if payments %}
+      <div class="border-top pt-2 mb-3">
+        <div class="small text-muted fw-medium mb-1">Lịch sử thanh toán</div>
+        {% for p in payments %}
+          <div class="small py-1 {% if p.status == 'failed' %}text-danger{% endif %}">
+            {{ p.get_method_display }} · {{ p.get_status_display }}{% if p.paid_at %} lúc {{ p.paid_at|date:"d/m/Y H:i" }}{% endif %} · {{ p.cashier }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if can_collect %}
+      <form method="post" class="f noprint border-top pt-3 mt-1">
+        {% csrf_token %}
+        <input type="hidden" name="request_key" value="{{ request_key }}">
+        <input type="hidden" name="amount" value="{{ i.amount }}">
+
+        <p>
+          <label for="ht">Hình thức</label>
+          <select id="ht" name="method">
+            {% for v, t in methods %}
+              <option value="{{ v }}">{{ t }}</option>
+            {% endfor %}
+          </select>
+        </p>
+
+        <button type="submit" name="action" value="pay" class="btn btn-success w-100 mb-3">
+          Đã nhận tiền, kích hoạt vé
+        </button>
+
+        <p>
+          <label for="ld">Lý do nếu thu thất bại</label>
+          <input id="ld" name="reason" maxlength="200">
+        </p>
+
+        <button type="submit" name="action" value="fail" class="btn btn-outline-danger">
+          Ghi thu thất bại
+        </button>
+      </form>
+    {% endif %}
+
+    <div class="noprint mt-3">
+      <button type="button" onclick="print()" class="btn btn-outline-primary">In lại</button>
+    </div>
+  </div>
+{% endblock %}

@@ -1,1 +1,28 @@
-{% extends "base.html" %}{% block title %}Hồ sơ của tôi{% endblock %}{% block body %}<div class="card p-4 f" style="max-width:480px"><h5>Hồ sơ của tôi</h5><p>{{ owner.code }} · {{ owner.name }}<br>Tài khoản: {{ user.username }}</p><form method="post">{% csrf_token %}<p><label for="sdt">Điện thoại</label><input id="sdt" name="phone" maxlength="20" value="{{ owner.phone|default:'' }}"></p><button class="btn btn-primary">Lưu</button> <a class="btn btn-light" href="{% url 'doi_mat_khau' %}">Đổi mật khẩu</a></form></div>{% endblock %}
+{% extends "base.html" %}
+
+{% block title %}Hồ sơ của tôi{% endblock %}
+
+{% block body %}
+  <div class="card p-4 f mx-auto" style="max-width: 480px;">
+    <h5 class="mb-3">Hồ sơ của tôi</h5>
+
+    <div class="bg-light rounded p-3 mb-3 small">
+      <div class="fw-semibold fs-6 text-dark">{{ owner.name }}</div>
+      <div class="text-muted">Mã: {{ owner.code }}</div>
+      <div class="text-muted">Tài khoản: {{ user.username }}</div>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      <p>
+        <label for="sdt">Điện thoại</label>
+        <input id="sdt" name="phone" maxlength="20" value="{{ owner.phone|default:'' }}">
+      </p>
+
+      <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-primary px-4">Lưu</button>
+        <a class="btn btn-outline-secondary" href="{% url 'doi_mat_khau' %}">Đổi mật khẩu</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

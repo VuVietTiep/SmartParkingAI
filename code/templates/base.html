@@ -1,40 +1,174 @@
 {% load bai_xe %}<!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}SmartParking AI{% endblock %}</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<style>
-body{background:#f3f5f9}
-.side{background:#111c33}
-.side a,.side button{color:#c9d4ea;display:block;padding:.45rem .8rem;text-decoration:none;border-radius:.5rem;border:0;background:none}
-.side a:hover,.side a:focus-visible{background:#22335c;color:#fff}
-.side small{color:#7f8fb3;display:block;padding:.7rem .8rem .2rem}
-.card{border:0;border-radius:.9rem;box-shadow:0 2px 12px #1b2a4a14}
-@media(min-width:768px){.side{min-height:100vh;width:215px}}
-main{min-width:0}
-.f input:not([type=checkbox]),.f select,.f textarea{width:100%;padding:.45rem;border:1px solid #ced4da;border-radius:.4rem}
-.f label{font-weight:500}.f .helptext{color:#6c757d;font-size:.85rem;display:block}.f .errorlist{color:#b02a37;padding-left:1rem;margin:0}
-.f p{margin-bottom:.7rem}
-@media print{.side,.noprint,.alert{display:none!important}body{background:#fff}.card{box-shadow:none}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SmartParking AI{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: #f3f5f9;
+    }
+
+    .side {
+      background: #111c33;
+    }
+
+    .side a,
+    .side button {
+      display: block;
+      width: 100%;
+      padding: .45rem .8rem;
+      border: 0;
+      border-radius: .5rem;
+      background: none;
+      color: #c9d4ea;
+      text-align: left;
+      text-decoration: none;
+      transition: background-color .15s ease, color .15s ease;
+    }
+
+    .side a:hover,
+    .side a:focus-visible,
+    .side button:hover,
+    .side button:focus-visible {
+      background: #22335c;
+      color: #fff;
+    }
+
+    .side small {
+      display: block;
+      padding: .8rem .8rem .25rem;
+      color: #7f8fb3;
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .card {
+      border: 0;
+      border-radius: .9rem;
+      box-shadow: 0 2px 12px #1b2a4a14;
+    }
+
+    @media (min-width: 768px) {
+      .side {
+        width: 220px;
+        min-height: 100vh;
+      }
+    }
+
+    main {
+      min-width: 0;
+    }
+
+    .f input:not([type=checkbox]),
+    .f select,
+    .f textarea {
+      width: 100%;
+      padding: .45rem .6rem;
+      border: 1px solid #ced4da;
+      border-radius: .4rem;
+    }
+
+    .f label {
+      font-weight: 500;
+    }
+
+    .f .helptext {
+      display: block;
+      color: #6c757d;
+      font-size: .85rem;
+    }
+
+    .f .errorlist {
+      margin: 0;
+      padding-left: 1rem;
+      color: #b02a37;
+    }
+
+    .f p {
+      margin-bottom: .7rem;
+    }
+
+    @media print {
+      .side,
+      .noprint,
+      .alert {
+        display: none !important;
+      }
+
+      body {
+        background: #fff;
+      }
+
+      .card {
+        box-shadow: none;
+      }
+    }
+  </style>
 </head>
-<body><div class="d-md-flex">
-{% if user.is_authenticated %}<nav class="side p-2 flex-shrink-0" aria-label="Menu chính"><h5 class="text-white p-2 mb-0">🅿 SmartParking AI</h5>
-{% if is_operator %}
-<small>Vận hành</small>
-<a href="{% url 'home' %}">Lượt gửi</a><a href="{% url 'xe_vao' %}">Xe vào</a><a href="{% url 'tim_xe_ra' %}">Xe ra</a>
-<a href="{% url 've_thang' %}">Vé tháng</a><a href="{% url 'hoa_don' %}">Hóa đơn</a><a href="{% url 'chot_ca' %}">Chốt ca</a><a href="{% url 'bang_gia' %}">Tính phí thử</a>
-<small>Danh mục</small>
-<a href="{% url 'danh_sach' 'xe' %}">Phương tiện</a><a href="{% url 'danh_sach' 'khach' %}">Khách hàng</a><a href="{% url 'danh_sach' 'khu' %}">Khu vực</a><a href="{% url 'danh_sach' 'o-do' %}">Ô đỗ</a><a href="{% url 'danh_sach' 'loai-xe' %}">Loại xe</a><a href="{% url 'danh_sach' 'bang-gia' %}">Bảng giá</a><a href="{% url 'danh_sach' 'camera' %}">Camera</a>
-{% if is_manager %}<small>Quản trị</small><a href="{% url 'nhan_vien' %}">Nhân viên</a><a href="{% url 'nhat_ky' %}">Nhật ký</a>{% endif %}
-{% else %}
-<a href="{% url 'cua_toi' %}">Xe và vé của tôi</a><a href="{% url 'bang_gia' %}">Bảng giá</a>
-{% endif %}
-{% if extra_apps %}<small>AI</small>{% for url, label in extra_apps %}<a href="{{ url }}">{{ label }}</a>{% endfor %}{% endif %}
-<small>Tài khoản</small><a href="{% url 'ho_so' %}">Hồ sơ của tôi</a>
-<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Đăng xuất ({{ user.username }})</button></form></nav>{% endif %}
-<main class="flex-grow-1 p-3 p-md-4">
-{% for m in messages %}<div role="alert" class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %}">{{ m }}</div>{% endfor %}
-{% block body %}{% endblock %}
-</main></div></body></html>
+<body>
+  <div class="d-md-flex">
+    {% if user.is_authenticated %}
+      <nav class="side p-2 flex-shrink-0" aria-label="Menu chính">
+        <h5 class="text-white px-2 py-2 mb-1">🅿 SmartParking AI</h5>
+
+        {% if is_operator %}
+          <small>Vận hành</small>
+          <a href="{% url 'home' %}">Lượt gửi</a>
+          <a href="{% url 'xe_vao' %}">Xe vào</a>
+          <a href="{% url 'tim_xe_ra' %}">Xe ra</a>
+          <a href="{% url 've_thang' %}">Vé tháng</a>
+          <a href="{% url 'hoa_don' %}">Hóa đơn</a>
+          <a href="{% url 'chot_ca' %}">Chốt ca</a>
+          <a href="{% url 'bang_gia' %}">Tính phí thử</a>
+
+          <small>Danh mục</small>
+          <a href="{% url 'danh_sach' 'xe' %}">Phương tiện</a>
+          <a href="{% url 'danh_sach' 'khach' %}">Khách hàng</a>
+          <a href="{% url 'danh_sach' 'khu' %}">Khu vực</a>
+          <a href="{% url 'danh_sach' 'o-do' %}">Ô đỗ</a>
+          <a href="{% url 'danh_sach' 'loai-xe' %}">Loại xe</a>
+          <a href="{% url 'danh_sach' 'bang-gia' %}">Bảng giá</a>
+          <a href="{% url 'danh_sach' 'camera' %}">Camera</a>
+
+          {% if is_manager %}
+            <small>Quản trị</small>
+            <a href="{% url 'nhan_vien' %}">Nhân viên</a>
+            <a href="{% url 'nhat_ky' %}">Nhật ký</a>
+          {% endif %}
+        {% else %}
+          <a href="{% url 'cua_toi' %}">Xe và vé của tôi</a>
+          <a href="{% url 'bang_gia' %}">Bảng giá</a>
+        {% endif %}
+
+        {% if extra_apps %}
+          <small>AI</small>
+          {% for url, label in extra_apps %}
+            <a href="{{ url }}">{{ label }}</a>
+          {% endfor %}
+        {% endif %}
+
+        <small>Tài khoản</small>
+        <a href="{% url 'ho_so' %}">Hồ sơ của tôi</a>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit">Đăng xuất ({{ user.username }})</button>
+        </form>
+      </nav>
+    {% endif %}
+
+    <main class="flex-grow-1 p-3 p-md-4">
+      {% for m in messages %}
+        <div role="alert" class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %}">
+          {{ m }}
+        </div>
+      {% endfor %}
+
+      {% block body %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

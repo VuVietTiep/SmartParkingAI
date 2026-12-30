@@ -1,3 +1,46 @@
-{% extends "base.html" %}{% block title %}{{ c.name }}{% endblock %}{% block body %}<div class="card p-3 mb-3"><div class="d-flex justify-content-between"><h4>{{ c.name }}</h4><a class="btn btn-light" href="{% url 'sua' 'khach' c.pk %}">Sửa</a></div><div>{{ c.code }} · {{ c.phone|default:"chưa có số điện thoại" }}</div><div>Tài khoản: {{ c.user|default:"chưa cấp" }} · {% if c.verified_at %}đã xác minh{% else %}chưa xác minh{% endif %}</div>
-<div class="mt-2">Xe: {% for v in vehicles %}<a class="btn btn-sm btn-light" href="{% url 'ho_so_xe' v.pk %}">{{ v }}{% if not v.verified_at %} (chưa xác minh){% endif %}</a> {% empty %}<span class="text-muted">chưa liên kết xe nào</span>{% endfor %}</div></div>
-{% include "_ve.html" %}{% include "_luot.html" %}{% endblock %}
+{% extends "base.html" %}
+
+{% block title %}{{ c.name }}{% endblock %}
+
+{% block body %}
+  <div class="card p-3 mb-3">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+      <div>
+        <h4 class="mb-1">{{ c.name }}</h4>
+        <div class="text-muted small">
+          <span class="fw-semibold text-dark">{{ c.code }}</span> · {{ c.phone|default:"chưa có số điện thoại" }}
+        </div>
+      </div>
+      <a class="btn btn-sm btn-outline-primary text-nowrap" href="{% url 'sua' 'khach' c.pk %}">Sửa</a>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 small mb-3">
+      <span class="text-muted">Tài khoản:</span>
+      <span class="fw-medium">{{ c.user|default:"chưa cấp" }}</span>
+      {% if c.verified_at %}
+        <span class="badge bg-success">Đã xác minh</span>
+      {% else %}
+        <span class="badge bg-warning text-dark">Chưa xác minh</span>
+      {% endif %}
+    </div>
+
+    <div class="pt-2 border-top">
+      <div class="small text-muted mb-2">Xe đã liên kết</div>
+      <div class="d-flex flex-wrap gap-2">
+        {% for v in vehicles %}
+          <a class="btn btn-sm btn-light border" href="{% url 'ho_so_xe' v.pk %}">
+            <span class="fw-medium">{{ v }}</span>
+            {% if not v.verified_at %}
+              <span class="badge bg-warning text-dark ms-1">chưa xác minh</span>
+            {% endif %}
+          </a>
+        {% empty %}
+          <span class="text-muted small">Chưa liên kết xe nào</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {% include "_ve.html" %}
+  {% include "_luot.html" %}
+{% endblock %}

@@ -1,1 +1,33 @@
-{% if items.has_other_pages %}<nav class="d-flex justify-content-between align-items-center mt-2 noprint" aria-label="Phân trang"><span class="text-muted">Trang {{ items.number }}/{{ items.paginator.num_pages }} · {{ items.paginator.count }} dòng</span><span>{% if items.has_previous %}<a class="btn btn-sm btn-light" href="{% querystring trang=items.previous_page_number %}">Trước</a>{% endif %} {% if items.has_next %}<a class="btn btn-sm btn-light" href="{% querystring trang=items.next_page_number %}">Sau</a>{% endif %}</span></nav>{% endif %}
+{% if items.has_other_pages %}
+  <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top noprint" aria-label="Phân trang">
+    <span class="small text-muted">
+      Trang <strong>{{ items.number }}</strong>/{{ items.paginator.num_pages }} · {{ items.paginator.count }} dòng
+    </span>
+
+    <ul class="pagination pagination-sm mb-0">
+      {% if items.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="{% querystring trang=items.previous_page_number %}">&laquo; Trước</a>
+        </li>
+      {% else %}
+        <li class="page-item disabled">
+          <span class="page-link">&laquo; Trước</span>
+        </li>
+      {% endif %}
+
+      <li class="page-item active" aria-current="page">
+        <span class="page-link">{{ items.number }}</span>
+      </li>
+
+      {% if items.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="{% querystring trang=items.next_page_number %}">Sau &raquo;</a>
+        </li>
+      {% else %}
+        <li class="page-item disabled">
+          <span class="page-link">Sau &raquo;</span>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}

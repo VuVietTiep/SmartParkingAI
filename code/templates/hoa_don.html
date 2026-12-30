@@ -1,3 +1,66 @@
-{% extends "base.html" %}{% load bai_xe %}{% block title %}Hóa đơn{% endblock %}{% block body %}<div class="card p-3"><h5>Hóa đơn{% if not is_manager %} tôi đã lập hoặc thu{% endif %} · đã thu {{ total|tien }}</h5>{% include "loc.html" with search="Số hóa đơn, mã lượt, biển số" %}
-<div class="table-responsive"><table class="table"><thead><tr><th>Số<th>Nguồn<th>Biển số<th>Lập lúc<th>Số tiền<th>Trạng thái<th>Người lập</tr></thead><tbody>
-{% for i in items %}<tr><td><a href="{% url 'hoa_don_ct' i.number %}">{{ i.number }}</a><td>{% if i.session_id %}Lượt gửi{% else %}Vé tháng{% endif %} {{ i.source }}<td>{{ i.source.vehicle }}<td>{{ i.issued_at|date:"d/m/Y H:i" }}<td>{{ i.amount|tien }}<td>{{ i.get_status_display }}<td>{{ i.issuer }}</tr>{% empty %}<tr><td colspan="7" class="text-muted">Không có hóa đơn phù hợp</tr>{% endfor %}</tbody></table></div>{% include "_trang.html" %}</div>{% endblock %}
+{% extends "base.html" %}
+{% load bai_xe %}
+
+{% block title %}Hóa đơn{% endblock %}
+
+{% block body %}
+  <div class="card p-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h5 class="mb-0">
+        Hóa đơn{% if not is_manager %} tôi đã lập hoặc thu{% endif %}
+      </h5>
+      <span class="badge bg-success-subtle text-success fs-6 fw-semibold px-3 py-2">
+        Đã thu: {{ total|tien }}
+      </span>
+    </div>
+
+    {% include "loc.html" with search="Số hóa đơn, mã lượt, biển số" %}
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Số</th>
+            <th>Nguồn</th>
+            <th>Biển số</th>
+            <th>Lập lúc</th>
+            <th class="text-end">Số tiền</th>
+            <th>Trạng thái</th>
+            <th>Người lập</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for i in items %}
+            <tr>
+              <td class="text-nowrap">
+                <a href="{% url 'hoa_don_ct' i.number %}" class="fw-semibold text-decoration-none">
+                  {{ i.number }}
+                </a>
+              </td>
+              <td class="text-nowrap">
+                {% if i.session_id %}Lượt gửi{% else %}Vé tháng{% endif %} {{ i.source }}
+              </td>
+              <td class="fw-medium">{{ i.source.vehicle }}</td>
+              <td class="text-nowrap">{{ i.issued_at|date:"d/m/Y H:i" }}</td>
+              <td class="text-end text-nowrap fw-medium">{{ i.amount|tien }}</td>
+              <td>
+                <span class="badge bg-{% if i.status == 'paid' %}success{% elif i.status == 'unpaid' %}warning text-dark{% else %}secondary{% endif %}">
+                  {{ i.get_status_display }}
+                </span>
+              </td>
+              <td>{{ i.issuer }}</td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7" class="text-center text-muted py-4">
+                Không có hóa đơn phù hợp
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% include "_trang.html" %}
+  </div>
+{% endblock %}
