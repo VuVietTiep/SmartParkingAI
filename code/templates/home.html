@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load bai_xe %}
+
+{% block body %}
+  <div class="row g-3 mb-3 noprint">
+    <div class="col-6 col-sm">
+      <div class="card p-3 h-100">
+        <small class="text-muted">Lượt đang mở</small>
+        <h2 class="mb-0 mt-1">{{ inside }}</h2>
+      </div>
+    </div>
+
+    <div class="col-6 col-sm">
+      <div class="card p-3 h-100">
+        <small class="text-muted">Chờ xác minh</small>
+        <h2 class="mb-0 mt-1 {% if verifying %}text-danger{% endif %}">{{ verifying }}</h2>
+      </div>
+    </div>
+
+    <div class="col-6 col-sm">
+      <div class="card p-3 h-100">
+        <small class="text-muted">{% if is_manager %}Thu hôm nay{% else %}Tôi thu hôm nay{% endif %}</small>
+        <h2 class="mb-0 mt-1 text-nowrap">{{ today|tien }}</h2>
+      </div>
+    </div>
+
+    <div class="col-6 col-sm">
+      <a class="card p-3 h-100 text-decoration-none text-reset" href="?lau=1">
+        <small class="text-muted">Gửi quá {{ long_hours }} giờ</small>
+        <h2 class="mb-0 mt-1 {% if overdue %}text-danger{% endif %}">{{ overdue }}</h2>
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3 noprint">
+    {% for a in areas %}
+      <div class="col-6 col-sm">
+        <div class="card p-3 h-100">
+          <small class="text-muted">{{ a }} · {{ a.type }} còn nhận</small>
+          <h2 class="mb-0 mt-1 text-success">{{ a.free_count }}/{{ a.capacity }}</h2>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if expiring %}
+    <div class="alert alert-warning">
+      <strong>Vé tháng sắp hết hạn:</strong>
+      {% for m in expiring %}{{ m.vehicle }} ({{ m.end_at|date:"d/m H:i" }}){% if not forloop.last %}, {% endif %}{% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="d-flex flex-wrap gap-2 mb-3 noprint">
+    <a class="btn btn-primary btn-lg" href="{% url 'xe_vao' %}">Nhận xe vào</a>
+    <a class="btn btn-warning btn-lg" href="{% url 'tim_xe_ra' %}">Cho xe ra</a>
+  </div>
+
+  <div class="card p-3">
+    <h5 class="mb-3">Lượt gửi</h5>
+
+    {% include "loc.html" with search="Biển số hoặc mã lượt" %}
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Mã lượt</th>
+            <th>Biển số</th>
+            <th>Khu</th>
+            <th>Vào</th>
+            <th>Ra</th>
+            <th>Trạng thái</th>
+            <th class="text-end">Phí</th>
+            <th class="text-end"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in items %}
+            <tr>
+              <td class="text-nowrap fw-medium">{{ s.code }}</td>
+              <td class="fw-bold">{{ s.vehicle }}</td>
+              <td>{{ s.area.code }}</td>
+              <td class="text-nowrap">{{ s.entry_at|date:"d/m H:i" }}</td>
+              <td class="text-nowrap">{{ s.exit_at|date:"d/m H:i"|default:"-" }}</td>
+              <td class="text-nowrap">
+                <span class="badge bg-{% if s.status == 'closed' %}success{% elif s.status == 'open' %}primary{% elif s.status == 'cancelled' %}secondary{% else %}warning text-dark{% endif %}">
+                  {{ s.get_status_display }}
+                </span>
+                {% if not s.finished and s.entry_at < long_ago %}
+                  <span class="badge bg-danger ms-1">Gửi lâu</span>
+                {% endif %}
+              </td>
+              <td class="text-end text-nowrap">{{ s.fee|tien }}</td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-{% if s.finished %}light border{% else %}warning{% endif %}" href="{% url 'xe_ra' s.pk %}">
+                  {% if s.finished %}Phiếu{% else %}Xử lý{% endif %}
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="8" class="text-center text-muted py-4">
+                Không có lượt phù hợp
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% include "_trang.html" %}
+  </div>
+{% endblock %}

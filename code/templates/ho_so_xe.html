@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Xe {{ v }}{% endblock %}
+
+{% block body %}
+  <div class="card p-3 mb-3">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+      <div>
+        <h4 class="mb-1">{{ v }}</h4>
+        <div class="text-muted small">
+          {{ v.type }}{% if v.color %} · {{ v.color }}{% endif %}
+        </div>
+      </div>
+      <a class="btn btn-sm btn-outline-primary text-nowrap" href="{% url 'sua' 'xe' v.pk %}">Sửa</a>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 small pt-2 border-top">
+      <span class="text-muted">Chủ xe:</span>
+      {% if v.customer %}
+        <a href="{% url 'ho_so_khach' v.customer.pk %}" class="fw-medium text-decoration-none">
+          {{ v.customer }}
+        </a>
+        {% if v.verified_at %}
+          <span class="badge bg-success">xác minh {{ v.verified_at|date:"d/m/Y" }}</span>
+        {% else %}
+          <span class="badge bg-warning text-dark">chưa xác minh</span>
+        {% endif %}
+      {% else %}
+        <span class="badge bg-secondary">khách vãng lai</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% include "_ve.html" %}
+  {% include "_luot.html" %}
+{% endblock %}

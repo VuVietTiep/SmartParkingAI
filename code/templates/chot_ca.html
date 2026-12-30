@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% load bai_xe %}
+
+{% block title %}Chốt ca{% endblock %}
+
+{% block body %}
+  <div class="row g-3 mb-3">
+    <div class="col-lg-5">
+      <div class="card p-3 f h-100">
+        <h5 class="mb-1">Kiểm quỹ ca của tôi</h5>
+        <p class="small text-muted mb-3">
+          {% if since %}
+            Từ lần chốt trước, {{ since|date:"d/m/Y H:i" }}
+          {% else %}
+            Chưa chốt ca lần nào, tính từ khoản thu đầu tiên
+          {% endif %}
+        </p>
+
+        <table class="table table-sm align-middle mb-3">
+          <tbody>
+            <tr>
+              <td class="text-muted">Số giao dịch</td>
+              <td class="text-end fw-medium">{{ count }}</td>
+            </tr>
+            <tr>
+              <td class="text-muted">Tiền mặt phải có</td>
+              <td class="text-end fw-bold fs-5 text-primary">{{ cash|tien }}</td>
+            </tr>
+            <tr>
+              <td class="text-muted">Chuyển khoản</td>
+              <td class="text-end fw-medium">{{ bank|tien }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <form method="post">
+          {% csrf_token %}
+          <p>
+            <label for="dem">Tiền mặt đếm được (không tính tiền lẻ đầu ca)</label>
+            <input id="dem" name="counted" inputmode="numeric" required value="{{ request.POST.counted }}">
+          </p>
+          <p>
+            <label for="gt">Giải trình nếu lệch</label>
+            <input id="gt" name="reason" maxlength="200" value="{{ request.POST.reason }}">
+          </p>
+          <button type="submit" class="btn btn-primary w-100">Chốt ca</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card p-3 h-100">
+        <h5 class="mb-3">Khoản thu trong ca</h5>
+
+        <div class="table-responsive" style="max-height: 380px;">
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light sticky-top">
+              <tr>
+                <th>Lúc</th>
+                <th>Hóa đơn</th>
+                <th>Hình thức</th>
+                <th class="text-end">Số tiền</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in items %}
+                <tr>
+                  <td class="text-nowrap">{{ p.paid_at|date:"d/m H:i" }}</td>
+                  <td class="text-nowrap">
+                    <a href="{% url 'hoa_don_ct' p.invoice.number %}" class="text-decoration-none fw-medium">
+                      {{ p.invoice.number }}
+                    </a>
+                  </td>
+                  <td>{{ p.get_method_display }}</td>
+                  <td class="text-end text-nowrap">{{ p.amount|tien }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-4">
+                    Chưa có khoản thu
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card p-3">
+    <h5 class="mb-3">
+      Các lần chốt ca{% if is_manager %} của mọi nhân viên{% endif %}
+    </h5>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Lúc</th>
+            <th>Nhân viên</th>
+            <th class="text-end">Số giao dịch</th>
+            <th class="text-end">Tiền mặt theo sổ</th>
+            <th class="text-end">Đếm được</th>
+            <th class="text-end">Chênh lệch</th>
+            <th class="text-end">Chuyển khoản</th>
+            <th>Giải trình</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in closes %}
+            <tr>
+              <td class="text-nowrap">{{ c.created_at|date:"d/m/Y H:i" }}</td>
+              <td class="fw-medium">{{ c.actor.employee.name }}</td>
+              <td class="text-end">{{ c.before.so_giao_dich }}</td>
+              <td class="text-end text-nowrap">{{ c.before.tien_mat_so|tien }}</td>
+              <td class="text-end text-nowrap">{{ c.after.tien_mat_dem|tien }}</td>
+              <td class="text-end text-nowrap {% if c.after.chenh_lech %}text-danger fw-bold{% endif %}">
+                {{ c.after.chenh_lech|tien }}
+              </td>
+              <td class="text-end text-nowrap">{{ c.before.chuyen_khoan|tien }}</td>
+              <td>{{ c.reason|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="8" class="text-center text-muted py-4">
+                Chưa có lần chốt nào
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% include "_trang.html" with items=closes %}
+  </div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Nhân viên{% endblock %}
+
+{% block body %}
+  <div class="card p-3 mb-3">
+    <h5 class="mb-3">Nhân viên</h5>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Mã</th>
+            <th>Họ tên</th>
+            <th>Điện thoại</th>
+            <th>Tài khoản</th>
+            <th>Vai trò</th>
+            <th>Trạng thái</th>
+            <th class="text-end"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in items %}
+            <tr>
+              <td class="fw-semibold text-nowrap">{{ e.code }}</td>
+              <td>
+                <a href="{% url 'sua_nhan_vien' e.pk %}" class="fw-medium text-decoration-none">
+                  {{ e.name }}
+                </a>
+              </td>
+              <td class="text-nowrap">{{ e.phone|default:"-" }}</td>
+              <td>{{ e.user }}</td>
+              <td>
+                {% if e.user.is_staff %}
+                  <span class="badge bg-primary">Quản trị</span>
+                {% else %}
+                  <span class="badge bg-light text-dark border">Nhân viên</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if e.active and e.user.is_active %}
+                  <span class="badge bg-success">Đang hoạt động</span>
+                {% else %}
+                  <span class="badge bg-secondary">Đã khóa</span>
+                {% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                {% if e.user != user %}
+                  <form method="post" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" name="toggle" value="{{ e.pk }}" class="btn btn-sm btn-outline-{% if e.user.is_active %}danger{% else %}success{% endif %}">
+                      {% if e.user.is_active %}Khóa{% else %}Mở khóa{% endif %}
+                    </button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7" class="text-center text-muted py-4">
+                Chưa có nhân viên
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card p-4 f" style="max-width: 560px;">
+    <h5 class="mb-3">Thêm nhân viên</h5>
+
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="btn btn-primary px-4 mt-2">Tạo tài khoản</button>
+    </form>
+  </div>
+{% endblock %}

@@ -1,0 +1,58 @@
+<div class="card p-3 mb-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">Vé tháng</h5>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Mã vé</th>
+          <th>Biển số</th>
+          <th>Khách</th>
+          <th>Bắt đầu</th>
+          <th>Hết hạn</th>
+          <th>Trạng thái</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in passes %}
+          <tr>
+            <td class="text-nowrap">
+              {% if is_manager or m.invoice.issuer_id == user.pk %}
+                <a href="{% url 'hoa_don_ct' m.invoice.number %}" class="fw-semibold text-decoration-none">
+                  {{ m.pass_code }}
+                </a>
+              {% else %}
+                <span class="fw-semibold">{{ m.pass_code }}</span>
+              {% endif %}
+            </td>
+            <td class="fw-medium">{{ m.vehicle }}</td>
+            <td>{{ m.customer.name }}</td>
+            <td class="text-nowrap">{{ m.start_at|date:"d/m/Y H:i" }}</td>
+            <td class="text-nowrap">{{ m.end_at|date:"d/m/Y H:i" }}</td>
+            <td>
+              {% if m.status == "active" and m.end_at <= now %}
+                <span class="badge bg-secondary">Hết hạn</span>
+              {% elif m.status == "active" %}
+                <span class="badge bg-success">{{ m.get_status_display }}</span>
+              {% elif m.status == "pending" %}
+                <span class="badge bg-warning text-dark">{{ m.get_status_display }}</span>
+              {% elif m.status == "locked" %}
+                <span class="badge bg-danger">{{ m.get_status_display }}</span>
+              {% else %}
+                <span class="badge bg-secondary">{{ m.get_status_display }}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">
+              Chưa có vé
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

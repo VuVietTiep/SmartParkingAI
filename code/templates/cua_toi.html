@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load bai_xe %}
+
+{% block title %}Xe và vé của tôi{% endblock %}
+
+{% block body %}
+  {% if not c.verified_at %}
+    <div class="alert alert-warning">
+      Hồ sơ chưa được xác minh. Hãy liên hệ quầy trực để xem lịch sử.
+    </div>
+  {% endif %}
+
+  <div class="card p-3 mb-3">
+    <h5 class="mb-3">Xe đã liên kết</h5>
+    {% if vehicles %}
+      <div class="d-flex flex-wrap gap-2">
+        {% for v in vehicles %}
+          <span class="badge bg-light text-dark border px-3 py-2 fs-6 fw-normal">
+            <strong class="fw-semibold">{{ v }}</strong> · {{ v.type }}
+          </span>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="text-muted">Chưa có xe nào</div>
+    {% endif %}
+  </div>
+
+  <div class="card p-3 mb-3">
+    <h5 class="mb-3">Vé tháng</h5>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Mã vé</th>
+            <th>Biển số</th>
+            <th>Bắt đầu</th>
+            <th>Hết hạn</th>
+            <th>Trạng thái</th>
+            <th class="text-end">Hóa đơn</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in passes %}
+            <tr>
+              <td class="fw-semibold text-nowrap">{{ m.pass_code }}</td>
+              <td class="fw-medium">{{ m.vehicle }}</td>
+              <td class="text-nowrap">{{ m.start_at|date:"d/m/Y H:i" }}</td>
+              <td class="text-nowrap">{{ m.end_at|date:"d/m/Y H:i" }}</td>
+              <td>
+                {% if m.status == "active" and m.end_at <= now %}
+                  <span class="badge bg-secondary">Hết hạn</span>
+                {% elif m.status == "active" %}
+                  <span class="badge bg-success">{{ m.get_status_display }}</span>
+                {% elif m.status == "pending" %}
+                  <span class="badge bg-warning text-dark">{{ m.get_status_display }}</span>
+                {% elif m.status == "locked" %}
+                  <span class="badge bg-danger">{{ m.get_status_display }}</span>
+                {% else %}
+                  <span class="badge bg-secondary">{{ m.get_status_display }}</span>
+                {% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                <a href="{% url 'hoa_don_ct' m.invoice.number %}" class="btn btn-sm btn-outline-primary">
+                  Xem
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="text-center text-muted py-4">
+                Chưa có vé
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card p-3">
+    <h5 class="mb-3">Lịch sử gửi xe</h5>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Mã lượt</th>
+            <th>Biển số</th>
+            <th>Khu</th>
+            <th>Vào</th>
+            <th>Ra</th>
+            <th>Trạng thái</th>
+            <th class="text-end">Phí</th>
+            <th class="text-end"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in items %}
+            <tr>
+              <td class="fw-semibold text-nowrap">{{ s.code }}</td>
+              <td class="fw-medium">{{ s.vehicle }}</td>
+              <td>{{ s.area.code }}</td>
+              <td class="text-nowrap">{{ s.entry_at|date:"d/m/Y H:i" }}</td>
+              <td class="text-nowrap">{{ s.exit_at|date:"d/m/Y H:i"|default:"-" }}</td>
+              <td>
+                <span class="badge bg-{% if s.status == 'closed' %}success{% elif s.status == 'open' %}primary{% elif s.status == 'cancelled' %}secondary{% else %}warning text-dark{% endif %}">
+                  {{ s.get_status_display }}
+                </span>
+              </td>
+              <td class="text-end text-nowrap">{{ s.fee|tien }}</td>
+              <td class="text-end text-nowrap">
+                {% if s.invoice %}
+                  <a href="{% url 'hoa_don_ct' s.invoice.number %}" class="btn btn-sm btn-outline-primary">
+                    Hóa đơn
+                  </a>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="8" class="text-center text-muted py-4">
+                Chưa có lượt nào
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

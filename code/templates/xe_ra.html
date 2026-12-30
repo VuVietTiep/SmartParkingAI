@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% load bai_xe %}
+
+{% block title %}Lượt {{ s.code }}{% endblock %}
+
+{% block body %}
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="card p-4">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+          <h5 class="mb-0">Phiếu gửi xe {{ s.code }}</h5>
+          <span class="badge bg-{% if s.status == 'closed' %}success{% elif s.status == 'open' %}primary{% elif s.status == 'cancelled' %}secondary{% else %}warning text-dark{% endif %}">
+            {{ s.get_status_display }}
+          </span>
+        </div>
+
+        <h2 class="fw-bold mb-2">{{ s.vehicle }}</h2>
+
+        <p class="small text-muted mb-3">
+          <span class="text-dark fw-medium">{{ s.area }} · {{ s.vehicle.type }}</span><br>
+          Vào: {{ s.entry_at|date:"d/m/Y H:i:s" }} ({{ s.entry_by }})
+          {% if s.quote_at %}<br>Chốt phí: {{ s.quote_at|date:"d/m/Y H:i:s" }}{% endif %}
+          {% if s.exit_at %}<br>Ra: {{ s.exit_at|date:"d/m/Y H:i:s" }} ({{ s.exit_by }}){% endif %}
+        </p>
+
+        {% if s.monthly_pass %}
+          <p class="mb-2">
+            <span class="badge bg-success">Vé tháng {{ s.monthly_pass }}</span> phí lượt bằng 0
+          </p>
+        {% endif %}
+
+        {% if s.waiver_reason %}
+          <p class="small mb-2">
+            <strong>Miễn phí:</strong> {{ s.waiver_reason }}
+          </p>
+        {% endif %}
+
+        {% if info and not s.monthly_pass and s.status != "cancelled" %}
+          <table class="table table-sm align-middle mb-2">
+            <tbody>
+              <tr>
+                <td class="text-muted">Thời lượng</td>
+                <td class="text-end">{{ info.minutes }} phút</td>
+              </tr>
+              <tr>
+                <td class="text-muted">Làm tròn tính phí</td>
+                <td class="text-end">
+                  {{ info.billed_minutes }} phút (gói đầu {{ info.base_minutes }} phút + {{ info.steps }} bước × {{ info.step_minutes }} phút)
+                </td>
+              </tr>
+              <tr>
+                <td class="text-muted">Bảng giá</td>
+                <td class="text-end">#{{ info.policy }}, hiệu lực từ {{ info.valid_from }}</td>
+              </tr>
+              <tr>
+                <td class="text-muted">Phép tính</td>
+                <td class="text-end text-nowrap">
+                  {{ info.base_fee|tien }} + {{ info.steps }} × {{ info.step_fee|tien }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3 class="fw-bold text-primary mb-3">
+            {% if s.status == "open" %}<small class="text-muted fs-6 fw-normal">Tạm tính</small> {% endif %}
+            {% if s.waiver_reason %}{{ s.fee|tien }}{% else %}{{ info.total|tien }}{% endif %}
+          </h3>
+        {% endif %}
+
+        {% if invoice %}
+          <p class="small mb-2">
+            Hóa đơn <strong>{{ invoice.number }}</strong>: {{ invoice.get_status_display }}
+          </p>
+        {% endif %}
+
+        {% if payments %}
+          <div class="border-top pt-2 mb-2">
+            {% for p in payments %}
+              <div class="small py-1 {% if p.status == 'failed' %}text-danger{% endif %}">
+                {{ p.get_method_display }} {{ p.amount|tien }} · {{ p.get_status_display }}{% if p.paid_at %} lúc {{ p.paid_at|date:"d/m/Y H:i" }}{% endif %} · {{ p.cashier }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if s.entry_image or s.exit_image or lg %}
+          <div class="d-flex gap-2 my-3 noprint">
+            {% if s.entry_image %}
+              <figure class="w-50 mb-0">
+                <img src="{{ s.entry_image.url }}" class="w-100 rounded border" alt="Ảnh vào">
+                <figcaption class="small text-muted mt-1">Ảnh vào</figcaption>
+              </figure>
+            {% endif %}
+
+            {% if s.exit_image %}
+              <figure class="w-50 mb-0">
+                <img src="{{ s.exit_image.url }}" class="w-100 rounded border" alt="Ảnh ra">
+                <figcaption class="small text-muted mt-1">Ảnh ra</figcaption>
+              </figure>
+            {% elif lg %}
+              <figure class="w-50 mb-0">
+                <img src="{{ lg.image.url }}" class="w-100 rounded border" alt="Ảnh ra">
+                <figcaption class="small text-muted mt-1">Ảnh ra vừa chụp</figcaption>
+              </figure>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <div class="d-flex flex-wrap gap-2 mt-2 noprint">
+          {% if not s.finished %}
+            <a class="btn btn-outline-primary" href="{% url 've_gui' s.pk %}">In lại vé</a>
+          {% endif %}
+          <button type="button" onclick="print()" class="btn btn-outline-primary">In phiếu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6 noprint">
+      {% if s.status == "open" %}
+        <div class="card p-3 f mb-3">
+          <h5 class="mb-2">Đối chiếu xe ra</h5>
+
+          {% if s.exit_plate %}
+            <p class="small text-success mb-2">
+              Quản trị viên đã xác minh, bấm xác nhận để tiếp tục.
+            </p>
+          {% endif %}
+
+          <form method="post" id="phieu">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" name="action" value="exit" class="btn btn-warning w-100 mt-1">
+              Xác nhận xe ra
+            </button>
+          </form>
+        </div>
+
+        <div class="mb-3">
+          {% include "_camera.html" with role="exit" %}
+        </div>
+
+      {% elif s.status == "awaiting_payment" %}
+        <div class="card p-3 f mb-3">
+          <h5 class="mb-3">Thu tiền {{ invoice.amount|tien }}</h5>
+
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="request_key" value="{{ request_key }}">
+            <input type="hidden" name="amount" value="{{ invoice.amount }}">
+
+            <p>
+              <label for="ht">Hình thức</label>
+              <select id="ht" name="method">
+                {% for v, t in methods %}
+                  <option value="{{ v }}">{{ t }}</option>
+                {% endfor %}
+              </select>
+            </p>
+
+            <button type="submit" name="action" value="pay" class="btn btn-success w-100 mb-3">
+              Đã nhận tiền, cho xe ra
+            </button>
+
+            <p>
+              <label for="ld">Lý do (khi thu thất bại{% if is_manager %} hoặc miễn phí{% endif %})</label>
+              <input id="ld" name="reason" maxlength="200">
+            </p>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button type="submit" name="action" value="fail" class="btn btn-outline-danger">Ghi thu thất bại</button>
+              <button type="submit" name="action" value="requote" class="btn btn-outline-secondary">Chốt lại phí</button>
+              {% if is_manager %}
+                <button type="submit" name="action" value="waive" class="btn btn-outline-warning">Miễn phí</button>
+              {% endif %}
+            </div>
+          </form>
+        </div>
+
+      {% elif s.status == "verifying" %}
+        <div class="card p-3 f mb-3">
+          <h5 class="mb-2">Chờ quản trị viên xác minh</h5>
+
+          <div class="bg-light rounded p-3 mb-3 small">
+            <div>Biển khi vào: <b>{{ s.entry_plate|default:s.vehicle.temp_code }}</b></div>
+            <div>Biển khi ra: <b>{{ s.exit_plate|default:"trùng, nhưng ảnh không khớp" }}</b></div>
+          </div>
+
+          {% if is_manager %}
+            <form method="post">
+              {% csrf_token %}
+              <p>
+                <label for="xm">
