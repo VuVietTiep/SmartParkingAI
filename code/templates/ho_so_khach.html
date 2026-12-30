@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block title %}{{ c.name }}{% endblock %}{% block body %}<div class="card p-3 mb-3"><div class="d-flex justify-content-between"><h4>{{ c.name }}</h4><a class="btn btn-light" href="{% url 'sua' 'khach' c.pk %}">Sửa</a></div><div>{{ c.code }} · {{ c.phone|default:"chưa có số điện thoại" }}</div><div>Tài khoản: {{ c.user|default:"chưa cấp" }} · {% if c.verified_at %}đã xác minh{% else %}chưa xác minh{% endif %}</div>
+<div class="mt-2">Xe: {% for v in vehicles %}<a class="btn btn-sm btn-light" href="{% url 'ho_so_xe' v.pk %}">{{ v }}{% if not v.verified_at %} (chưa xác minh){% endif %}</a> {% empty %}<span class="text-muted">chưa liên kết xe nào</span>{% endfor %}</div></div>
+{% include "_ve.html" %}{% include "_luot.html" %}{% endblock %}

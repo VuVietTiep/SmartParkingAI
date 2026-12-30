@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block title %}Xe {{ v }}{% endblock %}{% block body %}<div class="card p-3 mb-3"><div class="d-flex justify-content-between"><h4>{{ v }}</h4><a class="btn btn-light" href="{% url 'sua' 'xe' v.pk %}">Sửa</a></div><div>{{ v.type }}{% if v.color %} · {{ v.color }}{% endif %}</div>
+<div>Chủ xe: {% if v.customer %}<a href="{% url 'ho_so_khach' v.customer.pk %}">{{ v.customer }}</a> ({% if v.verified_at %}xác minh {{ v.verified_at|date:"d/m/Y" }}{% else %}chưa xác minh{% endif %}){% else %}khách vãng lai{% endif %}</div></div>
+{% include "_ve.html" %}{% include "_luot.html" %}{% endblock %}

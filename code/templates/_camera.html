@@ -1,0 +1,61 @@
+<div class="card p-3 h-100" id="cam" data-role="{{ role }}" data-url="{% url 'doc_bien' %}">
+<h5>Ảnh cổng</h5>
+<label class="form-label" for="tep">Tải ảnh JPG hoặc PNG</label>
+<input type="file" id="tep" accept="image/jpeg,image/png" class="form-control mb-2">
+<div class="mb-2"><button type="button" id="mo" class="btn btn-outline-primary">Bật webcam</button> <button type="button" id="chup" class="btn btn-primary" hidden>Chụp</button></div>
+<video id="video" class="w-100 rounded mb-2" autoplay playsinline muted hidden></video>
+<p id="tb" role="status" class="mb-2 text-muted">Chưa có ảnh. Có thể nhập tay và ghi lý do.</p>
+<div id="kq" hidden><div class="small text-muted">Ảnh gốc</div><img id="goc" class="img-fluid rounded mb-2" alt="Ảnh gốc tại cổng">
+<div class="small text-muted" id="nhancat" hidden>Vùng biển số</div><canvas id="cat" class="mb-2" style="max-width:100%" hidden></canvas>
+<p class="mb-0">Máy đọc: <b id="may"></b></p></div>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), cam = $("cam"), form = $("phieu"), note = t => $("tb").textContent = t;
+  let stream;
+  async function read(blob, name) {
+    note("Đang đọc biển số...");
+    const data = new FormData();
+    data.append("image", blob, name);
+    data.append("role", cam.dataset.role);
+    data.append("csrfmiddlewaretoken", form.elements.csrfmiddlewaretoken.value);
+    try {
+      const res = await fetch(cam.dataset.url, {method: "POST", body: data});
+      const r = await res.json();
+      if (!res.ok) return note(r.error);
+      form.elements.log.value = r.log;
+      if (r.plate) form.elements.plate.value = r.plate;
+      $("kq").hidden = false;
+      $("may").textContent = r.plate ? `${r.plate} (điểm ${r.score}, ${r.elapsed_ms} ms)` : "không đọc được";
+      note(r.failed ? "Bộ đọc biển số đang lỗi, ảnh đã được lưu. Hãy nhập tay và ghi lý do." : r.plate ? "Đối chiếu ảnh với biển số rồi xác nhận." : "Hãy nhập tay và ghi lý do.");
+      $("goc").onload = () => crop(r.bbox);
+      $("goc").src = r.image;
+    } catch { note("Không gửi được ảnh. Có thể nhập tay và ghi lý do."); }
+  }
+  function crop(b) {
+    $("cat").hidden = $("nhancat").hidden = !b;
+    if (!b) return;
+    const w = b[2] - b[0], h = b[3] - b[1], c = $("cat");
+    c.width = w; c.height = h;
+    c.getContext("2d").drawImage($("goc"), b[0], b[1], w, h, 0, 0, w, h);
+  }
+  $("tep").onchange = e => e.target.files[0] && read(e.target.files[0], e.target.files[0].name);
+  $("mo").onclick = async () => {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}});
+      $("video").srcObject = stream;
+      $("video").hidden = $("chup").hidden = false;
+      $("mo").hidden = true;
+    } catch { note("Webcam bị từ chối hoặc không có. Hãy tải ảnh hoặc nhập tay."); }
+  };
+  $("chup").onclick = () => {
+    const v = $("video"), c = document.createElement("canvas");
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext("2d").drawImage(v, 0, 0);
+    c.toBlob(b => read(b, "webcam.jpg"), "image/jpeg", .92);
+    stream.getTracks().forEach(t => t.stop());
+    v.hidden = $("chup").hidden = true;
+    $("mo").hidden = false;
+  };
+})();
+</script>

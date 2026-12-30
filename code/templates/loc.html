@@ -1,0 +1,7 @@
+<form class="row g-2 mb-3 noprint">
+{% if search %}<div class="col-md"><input name="q" value="{{ request.GET.q }}" class="form-control" placeholder="{{ search }}" aria-label="{{ search }}"></div>{% endif %}
+{% if statuses %}<div class="col-md"><select name="tt" class="form-select" aria-label="Trạng thái"><option value="">Mọi trạng thái</option>{% for v, t in statuses %}<option value="{{ v }}" {% if request.GET.tt == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>{% endif %}
+<div class="col-md"><input type="date" name="tu" value="{{ request.GET.tu }}" class="form-control" aria-label="Từ ngày"></div>
+<div class="col-md"><input type="date" name="den" value="{{ request.GET.den }}" class="form-control" aria-label="Đến ngày"></div>
+<div class="col-md-auto"><button class="btn btn-primary">Lọc</button> <a class="btn btn-light" href="?">Xóa lọc</a> <button name="xuat" value="1" class="btn btn-outline-success">Xuất Excel</button> <button type="button" onclick="print()" class="btn btn-outline-secondary">In / PDF</button></div>
+</form>

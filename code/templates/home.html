@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load bai_xe %}{% block body %}
+<div class="row g-3 mb-3 noprint">
+<div class="col-sm"><div class="card p-3"><small class="text-muted">Lượt đang mở</small><h2>{{ inside }}</h2></div></div>
+<div class="col-sm"><div class="card p-3"><small class="text-muted">Chờ xác minh</small><h2 class="{% if verifying %}text-danger{% endif %}">{{ verifying }}</h2></div></div>
+<div class="col-sm"><div class="card p-3"><small class="text-muted">{% if is_manager %}Thu hôm nay{% else %}Tôi thu hôm nay{% endif %}</small><h2 class="text-nowrap">{{ today|tien }}</h2></div></div>
+<div class="col-sm"><a class="card p-3 text-decoration-none text-reset" href="?lau=1"><small class="text-muted">Gửi quá {{ long_hours }} giờ</small><h2 class="{% if overdue %}text-danger{% endif %}">{{ overdue }}</h2></a></div>
+</div><div class="row g-3 mb-3 noprint">
+{% for a in areas %}<div class="col-sm"><div class="card p-3"><small class="text-muted">{{ a }} · {{ a.type }} còn nhận</small><h2 class="text-success">{{ a.free_count }}/{{ a.capacity }}</h2></div></div>{% endfor %}
+</div>
+{% if expiring %}<div class="alert alert-warning">Vé tháng sắp hết hạn: {% for m in expiring %}{{ m.vehicle }} ({{ m.end_at|date:"d/m H:i" }}){% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+<div class="mb-3 noprint"><a class="btn btn-primary btn-lg" href="{% url 'xe_vao' %}">Nhận xe vào</a> <a class="btn btn-warning btn-lg" href="{% url 'tim_xe_ra' %}">Cho xe ra</a></div>
+<div class="card p-3"><h5>Lượt gửi</h5>{% include "loc.html" with search="Biển số hoặc mã lượt" %}
+<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Mã lượt<th>Biển số<th>Khu<th>Vào<th>Ra<th>Trạng thái<th>Phí<th></tr></thead><tbody>
+{% for s in items %}<tr><td>{{ s.code }}<td class="fw-bold">{{ s.vehicle }}<td>{{ s.area.code }}<td>{{ s.entry_at|date:"d/m H:i" }}<td>{{ s.exit_at|date:"d/m H:i"|default:"-" }}<td>{{ s.get_status_display }}{% if not s.finished and s.entry_at < long_ago %} <span class="badge bg-danger">Gửi lâu</span>{% endif %}<td>{{ s.fee|tien }}<td><a class="btn btn-sm btn-{% if s.finished %}light{% else %}warning{% endif %}" href="{% url 'xe_ra' s.pk %}">{% if s.finished %}Phiếu{% else %}Xử lý{% endif %}</a></tr>
+{% empty %}<tr><td colspan="8" class="text-muted">Không có lượt phù hợp</tr>{% endfor %}</tbody></table></div>{% include "_trang.html" %}</div>{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load bai_xe %}{% block title %}Lượt {{ s.code }}{% endblock %}{% block body %}
+<div class="row g-3"><div class="col-lg-6"><div class="card p-4">
+<div class="d-flex justify-content-between"><h5>Phiếu gửi xe {{ s.code }}</h5><span><span class="badge bg-{% if s.status == 'closed' %}success{% elif s.status == 'open' %}primary{% elif s.status == 'cancelled' %}secondary{% else %}warning text-dark{% endif %}">{{ s.get_status_display }}</span></span></div>
+<h2>{{ s.vehicle }}</h2>
+<p class="mb-2">{{ s.area }} · {{ s.vehicle.type }}<br>Vào: {{ s.entry_at|date:"d/m/Y H:i:s" }} ({{ s.entry_by }}){% if s.quote_at %}<br>Chốt phí: {{ s.quote_at|date:"d/m/Y H:i:s" }}{% endif %}{% if s.exit_at %}<br>Ra: {{ s.exit_at|date:"d/m/Y H:i:s" }} ({{ s.exit_by }}){% endif %}</p>
+{% if s.monthly_pass %}<p><span class="badge bg-success">Vé tháng {{ s.monthly_pass }}</span> phí lượt bằng 0</p>{% endif %}
+{% if s.waiver_reason %}<p>Miễn phí: {{ s.waiver_reason }}</p>{% endif %}
+{% if info and not s.monthly_pass and s.status != "cancelled" %}<table class="table table-sm mb-2"><tr><td>Thời lượng<td>{{ info.minutes }} phút</tr><tr><td>Làm tròn tính phí<td>{{ info.billed_minutes }} phút (gói đầu {{ info.base_minutes }} phút + {{ info.steps }} bước × {{ info.step_minutes }} phút)</tr><tr><td>Bảng giá<td>#{{ info.policy }}, hiệu lực từ {{ info.valid_from }}</tr><tr><td>Phép tính<td>{{ info.base_fee|tien }} + {{ info.steps }} × {{ info.step_fee|tien }}</tr></table>
+<h3>{% if s.status == "open" %}<small class="text-muted fs-6">Tạm tính</small> {% endif %}{% if s.waiver_reason %}{{ s.fee|tien }}{% else %}{{ info.total|tien }}{% endif %}</h3>{% endif %}
+{% if invoice %}<p class="mb-2">Hóa đơn {{ invoice.number }}: {{ invoice.get_status_display }}</p>{% endif %}
+{% for p in payments %}<div class="small {% if p.status == 'failed' %}text-danger{% endif %}">{{ p.get_method_display }} {{ p.amount|tien }} · {{ p.get_status_display }}{% if p.paid_at %} lúc {{ p.paid_at|date:"d/m/Y H:i" }}{% endif %} · {{ p.cashier }}</div>{% endfor %}
+<div class="d-flex gap-2 my-2 noprint">{% if s.entry_image %}<figure class="w-50 mb-0"><img src="{{ s.entry_image.url }}" class="w-100 rounded" alt="Ảnh vào"><figcaption class="small">Ảnh vào</figcaption></figure>{% endif %}{% if s.exit_image %}<figure class="w-50 mb-0"><img src="{{ s.exit_image.url }}" class="w-100 rounded" alt="Ảnh ra"><figcaption class="small">Ảnh ra</figcaption></figure>{% elif lg %}<figure class="w-50 mb-0"><img src="{{ lg.image.url }}" class="w-100 rounded" alt="Ảnh ra"><figcaption class="small">Ảnh ra vừa chụp</figcaption></figure>{% endif %}</div>
+<div class="noprint">{% if not s.finished %}<a class="btn btn-outline-primary" href="{% url 've_gui' s.pk %}">In lại vé</a> {% endif %}<button onclick="print()" class="btn btn-outline-primary">In phiếu</button></div>
+</div></div>
+<div class="col-lg-6 noprint">
+{% if s.status == "open" %}<div class="card p-3 f mb-3"><h5>Đối chiếu xe ra</h5>{% if s.exit_plate %}<p class="text-success">Quản trị viên đã xác minh, bấm xác nhận để tiếp tục.</p>{% endif %}
+<form method="post" id="phieu">{% csrf_token %}{{ form.as_p }}<button name="action" value="exit" class="btn btn-warning w-100">Xác nhận xe ra</button></form></div>
+<div class="mb-3">{% include "_camera.html" with role="exit" %}</div>
+{% elif s.status == "awaiting_payment" %}<div class="card p-3 f mb-3"><h5>Thu tiền {{ invoice.amount|tien }}</h5>
+<form method="post">{% csrf_token %}<input type="hidden" name="request_key" value="{{ request_key }}"><input type="hidden" name="amount" value="{{ invoice.amount }}">
+<p><label for="ht">Hình thức</label><select id="ht" name="method">{% for v, t in methods %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></p>
+<button name="action" value="pay" class="btn btn-success w-100 mb-3">Đã nhận tiền, cho xe ra</button>
+<p><label for="ld">Lý do (khi thu thất bại{% if is_manager %} hoặc miễn phí{% endif %})</label><input id="ld" name="reason" maxlength="200"></p>
+<button name="action" value="fail" class="btn btn-outline-danger">Ghi thu thất bại</button>
+<button name="action" value="requote" class="btn btn-outline-secondary">Chốt lại phí</button>
+{% if is_manager %}<button name="action" value="waive" class="btn btn-outline-warning">Miễn phí</button>{% endif %}</form></div>
+{% elif s.status == "verifying" %}<div class="card p-3 f mb-3"><h5>Chờ quản trị viên xác minh</h5><p>Biển khi vào: <b>{{ s.entry_plate|default:s.vehicle.temp_code }}</b><br>Biển khi ra: <b>{{ s.exit_plate|default:"trùng, nhưng ảnh không khớp" }}</b></p>
+{% if is_manager %}<form method="post">{% csrf_token %}<p><label for="xm">Căn cứ xác minh</label><input id="xm" name="reason" maxlength="200" required></p><button name="action" value="verify" class="btn btn-success w-100">Đã xác minh đúng xe</button></form>{% endif %}</div>{% endif %}
+{% if s.status == "open" or s.status == "verifying" and is_manager %}<details class="card p-3 f mb-3"><summary>Nhập nhầm biển lúc vào? Sửa biển số</summary><form method="post" class="mt-2">{% csrf_token %}<p><label for="bm">Biển số đúng</label><input id="bm" name="plate" maxlength="24" required></p><p><label for="lb">Lý do sửa</label><input id="lb" name="reason" maxlength="200" required></p><button name="action" value="correct" class="btn btn-outline-primary">Sửa biển số của lượt</button></form></details>{% endif %}
+{% if s.status == "open" and is_manager %}<div class="card p-3 f mb-3"><h5>Hủy lượt tạo nhầm</h5><form method="post">{% csrf_token %}<p><label for="hl">Lý do hủy</label><input id="hl" name="reason" maxlength="200" required></p><button name="action" value="cancel" class="btn btn-outline-danger">Hủy lượt</button></form></div>{% endif %}
+<div class="card p-3"><h5>Diễn biến</h5>{% for r in readings %}<div class="small">Máy đọc: {{ r.raw_text|default:"không đọc được" }} → xác nhận {{ r.confirmed|default:"-" }} (điểm {{ r.score }}, {{ r.elapsed_ms }} ms, {{ r.model }})</div>{% endfor %}
+{% for l in logs %}<div class="small border-top py-1">{{ l.created_at|date:"d/m H:i:s" }} · {{ l.actor }} · {{ l.action }}{% if l.reason %}: {{ l.reason }}{% endif %}</div>{% endfor %}</div>
+</div></div>{% endblock %}

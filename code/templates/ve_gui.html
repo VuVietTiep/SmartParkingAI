@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% load bai_xe %}{% block title %}Vé {{ s.code }}{% endblock %}{% block body %}
+<style>@media print{@page{size:80mm auto;margin:3mm}main{padding:0!important}.ve{max-width:none!important;padding:0!important}}</style>
+<div class="card p-4 mx-auto text-center ve" style="max-width:340px"><b>SmartParking AI</b><div>VÉ GỬI XE</div>
+<div class="my-2">{{ qr|safe }}</div><div class="fw-bold">{{ s.code }}</div>
+<h2 class="my-2">{{ s.vehicle }}</h2><div>{{ s.area }} · {{ s.vehicle.type }}</div><div>Vào: {{ s.entry_at|date:"d/m/Y H:i:s" }}</div>
+{% if s.monthly_pass %}<div class="mt-2">Vé tháng {{ s.monthly_pass }}</div>{% else %}<div class="small mt-2">{{ s.policy.base_minutes }} phút đầu {{ s.policy.base_fee|tien }}, mỗi {{ s.policy.step_minutes }} phút tiếp {{ s.policy.step_fee|tien }}</div>{% endif %}
+<div class="small mt-2 border-top pt-2">Giữ vé để lấy xe. Mất vé cần xuất trình giấy tờ xe.</div></div>
+<div class="text-center mt-3 noprint"><button onclick="print()" class="btn btn-primary btn-lg" autofocus>In vé</button> <a class="btn btn-outline-primary btn-lg" href="{% url 'xe_vao' %}">Nhận xe tiếp</a> <a class="btn btn-light btn-lg" href="{% url 'xe_ra' s.pk %}">Xem lượt</a></div>{% endblock %}
